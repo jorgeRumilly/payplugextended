@@ -152,23 +152,48 @@ class PayplugExtended extends Module
         $min_3x = (float)Configuration::get('PAYPLUG_EXT_ONEY_3X_MIN');
         $min_4x = (float)Configuration::get('PAYPLUG_EXT_ONEY_4X_MIN');
 
+        // DEBUG: Log pour comprendre la structure
+        //error_log('DEBUG PayPlugExt - Cart amount: ' . $cart_amount);
+        //error_log('DEBUG PayPlugExt - Min 3x: ' . $min_3x . ', Min 4x: ' . $min_4x);
+        //error_log('DEBUG PayPlugExt - Payment options structure: ' . print_r($params['paymentOptions'], true));
+
         foreach ($params['paymentOptions'] as $key => $option) {
             if ($key === 'payplug') {
+                //error_log('DEBUG PayPlugExt - Processing payplug options');
                 if(is_array($option)) {
                     foreach ($option as $key_option => $payplug_option) {
-                        if (strpos($payplug_option['call_to_action_text'], '3x') !== false && $cart_amount < $min_3x) {
-                            unset($params['paymentOptions'][$key][$key_option]);
-                        }
-                        if (strpos($payplug_option['call_to_action_text'], '4x') !== false && $cart_amount < $min_4x) {
-                            unset($params['paymentOptions'][$key][$key_option]);
+                        //error_log('DEBUG PayPlugExt - Option ' . $key_option . ': ' . print_r($payplug_option, true));
+                        
+                        // Vérifier si c'est une option Oney
+                        if (isset($payplug_option['inputs']['method']['value']) && $payplug_option['inputs']['method']['value'] === 'oney') {
+                            // Récupérer le type Oney (x3_without_fees, x4_without_fees, etc.)
+                            $oney_type = isset($payplug_option['inputs']['oney_type']['value']) ? $payplug_option['inputs']['oney_type']['value'] : '';
+                            
+                            if (strpos($oney_type, 'x3') !== false && $cart_amount < $min_3x) {
+                                //error_log('DEBUG PayPlugExt - Removing 3x option: ' . $oney_type);
+                                unset($params['paymentOptions'][$key][$key_option]);
+                            }
+                            if (strpos($oney_type, 'x4') !== false && $cart_amount < $min_4x) {
+                                //error_log('DEBUG PayPlugExt - Removing 4x option: ' . $oney_type);
+                                unset($params['paymentOptions'][$key][$key_option]);
+                            }
                         }
                     }
                 } else {
-                    if (strpos($option['call_to_action_text'], '3x') !== false && $cart_amount < $min_3x) {
-                        unset($params['paymentOptions'][$key]);
-                    }
-                    if (strpos($option['call_to_action_text'], '4x') !== false && $cart_amount < $min_4x) {
-                        unset($params['paymentOptions'][$key]);
+                    //error_log('DEBUG PayPlugExt - Single option: ' . print_r($option, true));
+                    
+                    // Même logique pour option unique
+                    if (isset($option['inputs']['method']['value']) && $option['inputs']['method']['value'] === 'oney') {
+                        $oney_type = isset($option['inputs']['oney_type']['value']) ? $option['inputs']['oney_type']['value'] : '';
+                        
+                        if (strpos($oney_type, 'x3') !== false && $cart_amount < $min_3x) {
+                            //error_log('DEBUG PayPlugExt - Removing single 3x option: ' . $oney_type);
+                            unset($params['paymentOptions'][$key]);
+                        }
+                        if (strpos($oney_type, 'x4') !== false && $cart_amount < $min_4x) {
+                            //error_log('DEBUG PayPlugExt - Removing single 4x option: ' . $oney_type);
+                            unset($params['paymentOptions'][$key]);
+                        }
                     }
                 }
 
